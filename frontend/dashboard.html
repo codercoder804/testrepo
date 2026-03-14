@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard – WMS</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+        --brand: #0ea5a1; --bg: #0d1117; --surface: #161b22;
+        --border: rgba(255,255,255,0.06); --text: #e6edf3; --muted: #8b949e;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .app-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 24px; height: 60px; background: var(--surface);
+        border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon { width: 30px; height: 30px; background: linear-gradient(135deg,var(--brand),#6366f1); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+    .logo-name { font-size: 14px; font-weight: 700; color: var(--text); }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,var(--brand),#6366f1); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+    .user-name { font-size: 13px; font-weight: 600; }
+    .role-chip { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid var(--border); }
+    .logout-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .logout-btn:hover { color: #f87171; border-color: rgba(248,113,113,0.3); }
+    .main { flex: 1; padding: 36px 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .welcome-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 48px; text-align: center; max-width: 480px; }
+    .welcome-icon { font-size: 48px; margin-bottom: 16px; }
+    .welcome-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+    .welcome-sub { font-size: 14px; color: var(--muted); line-height: 1.6; }
+    .ops-link { display: inline-block; margin-top: 24px; padding: 11px 24px; border-radius: 10px; background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<script>
+// Auth guard — redirect to login if not logged in
+(function() {
+    function getUser() {
+        try { return JSON.parse(localStorage.getItem('wms_user') || sessionStorage.getItem('wms_user') || 'null'); } catch { return null; }
+    }
+    function isLoggedIn() {
+        return localStorage.getItem('logged_in') === 'true' || sessionStorage.getItem('logged_in') === 'true';
+    }
+    const user = getUser();
+    if (!isLoggedIn() || !user) {
+        window.location.href = 'login.html';
+        return;
+    }
+    // If somehow an admin lands here, redirect them to admin dashboard
+    if (user.role === 'admin' || user.role === 'Admin') {
+        window.location.href = 'admin_dashboard.html';
+        return;
+    }
+    window._wmsUser = user;
+})();
+</script>
+
+<header class="app-header">
+    <div class="logo">
+        <div class="logo-icon">📦</div>
+        <div class="logo-name">WMS</div>
+    </div>
+    <div class="header-right">
+        <span class="role-chip" id="user-role">Employee</span>
+        <div class="avatar" id="user-avatar">U</div>
+        <span class="user-name" id="user-name">User</span>
+        <button class="logout-btn" onclick="logout()">Sign out</button>
+    </div>
+</header>
+
+<main class="main">
+    <div class="welcome-card">
+        <div class="welcome-icon">🏭</div>
+        <div class="welcome-title">Welcome, <span id="welcome-name">User</span>!</div>
+        <div class="welcome-sub">You're logged in to the Warehouse Management System. Use the navigation to manage your assigned warehouse tasks.</div>
+        <div id="operations-app" style="margin-top:28px;text-align:left"></div>
+    </div>
+</main>
+
+<script>
+// Populate user info
+(function() {
+    const user = window._wmsUser;
+    if (!user) return;
+    const name = user.name || user.email || 'User';
+    document.getElementById('user-name').textContent = name;
+    document.getElementById('welcome-name').textContent = name.split(' ')[0];
+    document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
+    document.getElementById('user-role').textContent = user.role || 'Employee';
+})();
+
+function logout() {
+    localStorage.removeItem('logged_in');
+    localStorage.removeItem('wms_user');
+    sessionStorage.removeItem('logged_in');
+    sessionStorage.removeItem('wms_user');
+    window.location.href = 'login.html';
+}
+</script>
+
+<script src="operations.js"></script>
+</body>
+</html>

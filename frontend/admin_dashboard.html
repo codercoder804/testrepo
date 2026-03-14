@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard – WMS</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+        --brand: #0ea5a1;
+        --brand2: #6366f1;
+        --bg: #0d1117;
+        --surface: #161b22;
+        --surface2: #1c2128;
+        --border: rgba(255,255,255,0.06);
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --danger: #f87171;
+        --success: #34d399;
+        --warn: #fbbf24;
+    }
+
+    body {
+        font-family: 'DM Sans', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* ── Header ── */
+    .app-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+        height: 60px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        backdrop-filter: blur(12px);
+    }
+
+    .header-left { display: flex; align-items: center; gap: 24px; }
+
+    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .logo-icon { width: 30px; height: 30px; background: linear-gradient(135deg,var(--brand),var(--brand2)); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+    .logo-name { font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: .03em; }
+    .logo-badge { font-size: 10px; font-weight: 700; background: linear-gradient(90deg,var(--brand),var(--brand2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: .08em; text-transform: uppercase; }
+
+    .nav { display: flex; gap: 2px; }
+    .nav-btn {
+        background: transparent;
+        border: none;
+        padding: 7px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        cursor: pointer;
+        font-family: inherit;
+        transition: background .15s, color .15s;
+        white-space: nowrap;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-btn.active { background: rgba(14,165,161,0.12); color: var(--brand); }
+
+    .header-right { display: flex; align-items: center; gap: 12px; }
+
+    .admin-chip {
+        font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+        padding: 3px 10px; border-radius: 20px;
+        background: rgba(14,165,161,0.12); color: var(--brand);
+        border: 1px solid rgba(14,165,161,0.2);
+    }
+
+    .avatar-wrap { display: flex; align-items: center; gap: 8px; cursor: pointer; position: relative; }
+    .avatar {
+        width: 34px; height: 34px; border-radius: 50%;
+        background: linear-gradient(135deg,var(--brand),var(--brand2));
+        display: flex; align-items: center; justify-content: center;
+        font-size: 13px; font-weight: 700; color: #fff;
+    }
+    .avatar-name { font-size: 13px; font-weight: 600; color: var(--text); }
+
+    .logout-btn {
+        background: transparent; border: 1px solid var(--border); color: var(--muted);
+        padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+        cursor: pointer; font-family: inherit; transition: all .15s;
+    }
+    .logout-btn:hover { background: rgba(248,113,113,0.08); border-color: rgba(248,113,113,0.3); color: var(--danger); }
+
+    /* ── Main ── */
+    .main { flex: 1; padding: 28px 28px; }
+
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 { font-size: 22px; font-weight: 700; color: var(--text); }
+    .page-header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Stat Cards ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 16px; margin-bottom: 28px; }
+
+    .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition: border-color .2s;
+    }
+    .stat-card:hover { border-color: rgba(14,165,161,0.25); }
+    .stat-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .stat-value { font-size: 28px; font-weight: 700; color: var(--text); font-family: 'Space Mono', monospace; }
+    .stat-change { font-size: 12px; }
+    .stat-change.up { color: var(--success); }
+    .stat-change.down { color: var(--danger); }
+    .stat-icon { font-size: 22px; }
+
+    /* ── Content Panels ── */
+    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .panels { grid-template-columns: 1fr; } }
+
+    .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .panel-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .panel-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .panel-action { font-size: 12px; font-weight: 600; color: var(--brand); cursor: pointer; background: none; border: none; font-family: inherit; }
+    .panel-body { padding: 0; }
+
+    /* ── User Table ── */
+    .user-table { width: 100%; border-collapse: collapse; }
+    .user-table th {
+        font-size: 11px; font-weight: 700; color: var(--muted);
+        text-transform: uppercase; letter-spacing: .06em;
+        padding: 10px 16px; text-align: left;
+        border-bottom: 1px solid var(--border);
+    }
+    .user-table td { padding: 12px 16px; font-size: 13px; border-bottom: 1px solid var(--border); }
+    .user-table tr:last-child td { border-bottom: none; }
+    .user-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .role-badge {
+        display: inline-block; padding: 2px 10px; border-radius: 20px;
+        font-size: 11px; font-weight: 700; letter-spacing: .04em;
+    }
+    .role-admin { background: rgba(99,102,241,0.12); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.2); }
+    .role-manager { background: rgba(251,191,36,0.1); color: #fbbf24; border: 1px solid rgba(251,191,36,0.2); }
+    .role-operator { background: rgba(14,165,161,0.1); color: var(--brand); border: 1px solid rgba(14,165,161,0.2); }
+    .role-employee { background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid var(--border); }
+
+    .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+    .dot-active { background: var(--success); }
+    .dot-pending { background: var(--warn); }
+    .dot-inactive { background: var(--muted); }
+
+    /* ── Activity Feed ── */
+    .activity-list { list-style: none; }
+    .activity-item {
+        display: flex; align-items: flex-start; gap: 12px;
+        padding: 14px 20px; border-bottom: 1px solid var(--border);
+    }
+    .activity-item:last-child { border-bottom: none; }
+    .act-icon {
+        width: 32px; height: 32px; border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 14px; flex-shrink: 0;
+    }
+    .act-login { background: rgba(14,165,161,0.12); }
+    .act-stock { background: rgba(251,191,36,0.1); }
+    .act-ship { background: rgba(99,102,241,0.12); }
+    .act-alert { background: rgba(248,113,113,0.1); }
+    .act-info { flex: 1; }
+    .act-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .act-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Section tabs ── */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ── Ops table (from operations.js style) ── */
+    .ops-section { padding: 0; }
+    #operations-app { padding: 24px; }
+    .ops-table { width: 100%; border-collapse: collapse; }
+    .ops-table th, .ops-table td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; font-size: 13px; color: var(--text); }
+    .ops-table th { background: var(--surface2); font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .ops-table input, .ops-table select {
+        background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text);
+        padding: 7px 10px; border-radius: 6px; font-size: 13px; font-family: inherit;
+    }
+    .ops-controls { display: flex; gap: 10px; margin-bottom: 14px; }
+    .ops-add, .ops-save {
+        padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+        font-family: inherit; border: none; transition: opacity .15s;
+    }
+    .ops-add { background: var(--brand); color: #fff; }
+    .ops-save { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--border); }
+    .ops-add:hover, .ops-save:hover { opacity: .85; }
+    .remove-row-btn {
+        background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.2);
+        color: var(--danger); padding: 5px 10px; border-radius: 6px;
+        font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+</style>
+</head>
+<body>
+
+<!-- ── Auth Guard (runs before render) ── -->
+<script>
+(function() {
+    function getUser() {
+        try { return JSON.parse(localStorage.getItem('wms_user') || sessionStorage.getItem('wms_user') || 'null'); } catch { return null; }
+    }
+    function isLoggedIn() {
+        return localStorage.getItem('logged_in') === 'true' || sessionStorage.getItem('logged_in') === 'true';
+    }
+    const user = getUser();
+    if (!isLoggedIn() || !user) {
+        window.location.href = 'login.html';
+    } else if (user.role !== 'admin' && user.role !== 'Admin') {
+        // Not an admin — send to regular dashboard
+        window.location.href = 'dashboard.html';
+    }
+    window._wmsUser = user;
+})();
+</script>
+
+<!-- ── Header ── -->
+<header class="app-header">
+    <div class="header-left">
+        <a class="logo" href="#">
+            <div class="logo-icon">📦</div>
+            <div>
+                <div class="logo-name">WMS</div>
+                <div class="logo-badge">Admin</div>
+            </div>
+        </a>
+        <nav class="nav" id="main-nav">
+            <button class="nav-btn active" data-page="dashboard">Dashboard</button>
+            <button class="nav-btn" data-page="operations">Operations</button>
+            <button class="nav-btn" data-page="stock">Stock</button>
+            <button class="nav-btn" data-page="history">Move History</button>
+            <button class="nav-btn" data-page="settings">Settings</button>
+        </nav>
+    </div>
+    <div class="header-right">
+        <span class="admin-chip">Admin</span>
+        <div class="avatar-wrap">
+            <div class="avatar" id="user-avatar">A</div>
+            <span class="avatar-name" id="user-name">Admin</span>
+        </div>
+        <button class="logout-btn" onclick="logout()">Sign out</button>
+    </div>
+</header>
+
+<!-- ── Main ── -->
+<main class="main">
+
+    <!-- Dashboard Section -->
+    <section class="section active" id="sec-dashboard">
+        <div class="page-header">
+            <h1>Admin Dashboard</h1>
+            <p>Overview of your warehouse operations</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📦</div>
+                <div class="stat-label">Total Products</div>
+                <div class="stat-value">1,284</div>
+                <div class="stat-change up">↑ 4.2% this month</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🚚</div>
+                <div class="stat-label">Shipments Today</div>
+                <div class="stat-value">38</div>
+                <div class="stat-change up">↑ 12 vs yesterday</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div class="stat-label">Active Users</div>
+                <div class="stat-value">14</div>
+                <div class="stat-change down">↓ 2 offline</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⚠️</div>
+                <div class="stat-label">Low Stock Alerts</div>
+                <div class="stat-value">7</div>
+                <div class="stat-change down">Needs attention</div>
+            </div>
+        </div>
+
+        <div class="panels">
+            <!-- Users Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">User Management</div>
+                    <button class="panel-action">+ Invite</button>
+                </div>
+                <div class="panel-body">
+                    <table class="user-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>You (Admin)</td>
+                                <td><span class="role-badge role-admin">Admin</span></td>
+                                <td><span class="status-dot dot-active"></span>Active</td>
+                            </tr>
+                            <tr>
+                                <td>Ravi Sharma</td>
+                                <td><span class="role-badge role-manager">Manager</span></td>
+                                <td><span class="status-dot dot-active"></span>Active</td>
+                            </tr>
+                            <tr>
+                                <td>Priya Patel</td>
+                                <td><span class="role-badge role-operator">Operator</span></td>
+                                <td><span class="status-dot dot-active"></span>Active</td>
+                            </tr>
+                            <tr>
+                                <td>Ankit Mehta</td>
+                                <td><span class="role-badge role-employee">Employee</span></td>
+                                <td><span class="status-dot dot-pending"></span>Pending</td>
+                            </tr>
+                            <tr>
+                                <td>Sneha Joshi</td>
+                                <td><span class="role-badge role-employee">Employee</span></td>
+                                <td><span class="status-dot dot-inactive"></span>Inactive</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Activity Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">Recent Activity</div>
+                    <button class="panel-action">View all</button>
+                </div>
+                <div class="panel-body">
+                    <ul class="activity-list">
+                        <li class="activity-item">
+                            <div class="act-icon act-login">🔑</div>
+                            <div class="act-info">
+                                <div class="act-title">Ravi Sharma logged in</div>
+                                <div class="act-meta">Manager · 2 min ago</div>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="act-icon act-stock">📉</div>
+                            <div class="act-info">
+                                <div class="act-title">Low stock: SKU-4821 (3 left)</div>
+                                <div class="act-meta">Warehouse 1 · 15 min ago</div>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="act-icon act-ship">🚚</div>
+                            <div class="act-info">
+                                <div class="act-title">Shipment #SH-2041 dispatched</div>
+                                <div class="act-meta">Warehouse 2 → Customer · 42 min ago</div>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="act-icon act-alert">⚠️</div>
+                            <div class="act-info">
+                                <div class="act-title">Ankit Mehta signup pending approval</div>
+                                <div class="act-meta">Employee role · 1 hr ago</div>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="act-icon act-ship">📦</div>
+                            <div class="act-info">
+                                <div class="act-title">Stock move: 200 units relocated</div>
+                                <div class="act-meta">W1 → W2 · 2 hrs ago</div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Operations Section -->
+    <section class="section" id="sec-operations">
+        <div class="page-header">
+            <h1>Operations</h1>
+            <p>Add and manage product movements</p>
+        </div>
+        <div class="panel ops-section">
+            <div id="operations-app"></div>
+        </div>
+    </section>
+
+    <!-- Stock Section -->
+    <section class="section" id="sec-stock">
+        <div class="page-header">
+            <h1>Stock</h1>
+            <p>Current inventory levels across all warehouses</p>
+        </div>
+        <div class="panel">
+            <div class="panel-header"><div class="panel-title">All Products</div></div>
+            <div class="panel-body">
+                <table class="user-table">
+                    <thead><tr><th>SKU</th><th>Product</th><th>Qty</th><th>Location</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr><td>SKU-4820</td><td>Widget A</td><td>142</td><td>Warehouse 1</td><td><span class="status-dot dot-active"></span>OK</td></tr>
+                        <tr><td>SKU-4821</td><td>Widget B</td><td>3</td><td>Warehouse 1</td><td><span class="status-dot dot-pending"></span>Low</td></tr>
+                        <tr><td>SKU-5002</td><td>Gadget X</td><td>87</td><td>Warehouse 2</td><td><span class="status-dot dot-active"></span>OK</td></tr>
+                        <tr><td>SKU-5010</td><td>Gadget Y</td><td>0</td><td>Warehouse 2</td><td><span class="status-dot dot-inactive"></span>Out</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- History Section -->
+    <section class="section" id="sec-history">
+        <div class="page-header">
+            <h1>Move History</h1>
+            <p>All stock movements and transfers</p>
+        </div>
+        <div class="panel">
+            <div class="panel-header"><div class="panel-title">Recent Moves</div></div>
+            <div class="panel-body">
+                <table class="user-table">
+                    <thead><tr><th>Date</th><th>SKU</th><th>From</th><th>To</th><th>Qty</th><th>By</th></tr></thead>
+                    <tbody>
+                        <tr><td>2026-03-14</td><td>SKU-5002</td><td>W1</td><td>W2</td><td>200</td><td>Ravi</td></tr>
+                        <tr><td>2026-03-13</td><td>SKU-4820</td><td>Supplier</td><td>W1</td><td>50</td><td>Priya</td></tr>
+                        <tr><td>2026-03-12</td><td>SKU-5010</td><td>W2</td><td>Customer</td><td>30</td><td>Priya</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Settings Section -->
+    <section class="section" id="sec-settings">
+        <div class="page-header">
+            <h1>Settings</h1>
+            <p>System configuration and preferences</p>
+        </div>
+        <div class="panels">
+            <div class="panel">
+                <div class="panel-header"><div class="panel-title">Account</div></div>
+                <div class="panel-body" style="padding:20px;display:flex;flex-direction:column;gap:14px">
+                    <div>
+                        <div style="font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Display Name</div>
+                        <input id="settings-name" style="width:100%;padding:10px 12px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;font-family:inherit" type="text">
+                    </div>
+                    <div>
+                        <div style="font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Role</div>
+                        <div style="padding:10px 12px;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.15);border-radius:8px;font-size:13px;color:#a5b4fc;font-weight:600">Admin (cannot change)</div>
+                    </div>
+                    <button onclick="alert('Settings saved!')" style="align-self:flex-start;padding:9px 20px;border-radius:8px;background:var(--brand);color:#fff;border:none;font-weight:600;cursor:pointer;font-family:inherit">Save changes</button>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header"><div class="panel-title">Warehouses</div></div>
+                <div class="panel-body" style="padding:20px;font-size:13px;color:var(--muted)">
+                    <p style="margin-bottom:12px">Configured warehouses:</p>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                        <div style="padding:12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);color:var(--text);font-weight:600">🏭 Warehouse 1</div>
+                        <div style="padding:12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);color:var(--text);font-weight:600">🏭 Warehouse 2</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<script>
+// ── Populate user info from stored session ──
+(function() {
+    const user = window._wmsUser;
+    if (user) {
+        const name = user.name || user.email || 'Admin';
+        document.getElementById('user-name').textContent = name;
+        document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
+        const nameInput = document.getElementById('settings-name');
+        if (nameInput) nameInput.value = name;
+    }
+})();
+
+// ── Navigation ──
+const navBtns = document.querySelectorAll('.nav-btn');
+const sections = document.querySelectorAll('.section');
+
+navBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const page = btn.dataset.page;
+        navBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        sections.forEach(s => s.classList.remove('active'));
+        document.getElementById('sec-' + page)?.classList.add('active');
+    });
+});
+
+// ── Logout ──
+function logout() {
+    localStorage.removeItem('logged_in');
+    localStorage.removeItem('wms_user');
+    sessionStorage.removeItem('logged_in');
+    sessionStorage.removeItem('wms_user');
+    window.location.href = 'login.html';
+}
+
+// ── Operations UI (inline, dark-themed) ──
+(function() {
+    const WAREHOUSES = ['Warehouse 1', 'Warehouse 2'];
+
+    function createEl(tag, attrs = {}, children = []) {
+        const el = document.createElement(tag);
+        Object.entries(attrs).forEach(([k, v]) => {
+            if (k === 'class') el.className = v;
+            else if (k === 'text') el.textContent = v;
+            else el.setAttribute(k, v);
+        });
+        (Array.isArray(children) ? children : [children]).forEach(c => {
+            if (!c) return;
+            if (typeof c === 'string') el.appendChild(document.createTextNode(c));
+            else el.appendChild(c);
+        });
+        return el;
+    }
+
+    function buildOps(root) {
+        root.innerHTML = '';
+
+        const controls = createEl('div', { class: 'ops-controls' });
+        const addBtn = createEl('button', { type: 'button', text: '+ Add Product', class: 'ops-add' });
+        const saveBtn = createEl('button', { type: 'button', text: 'Save All', class: 'ops-save' });
+        controls.appendChild(addBtn);
+        controls.appendChild(saveBtn);
+
+        const table = createEl('table', { class: 'ops-table' });
+        const thead = createEl('thead', {}, [
+            createEl('tr', {}, [
+                createEl('th', { text: 'Product' }),
+                createEl('th', { text: 'Quantity' }),
+                createEl('th', { text: 'Price (₹)' }),
+                createEl('th', { text: 'Location' }),
+                createEl('th', { text: 'Actions' })
+            ])
+        ]);
+        const tbody = createEl('tbody');
+        table.appendChild(thead);
+        table.appendChild(tbody);
+
+        root.appendChild(controls);
+        root.appendChild(table);
+
+        addBtn.addEventListener('click', () => addRow(tbody));
+        saveBtn.addEventListener('click', () => {
+            const data = collectData(tbody);
+            console.log('Saved:', data);
+            alert('Saved ' + data.length + ' product row(s). Check console for details.');
+        });
+
+        addRow(tbody);
+    }
+
+    function addRow(tbody) {
+        const tr = document.createElement('tr');
+
+        const mkTd = () => document.createElement('td');
+
+        const td1 = mkTd();
+        const prodInput = document.createElement('input');
+        prodInput.type = 'text'; prodInput.placeholder = 'Product name';
+        prodInput.style.width = '100%';
+        td1.appendChild(prodInput);
+
+        const td2 = mkTd();
+        const qtyInput = document.createElement('input');
+        qtyInput.type = 'number'; qtyInput.min = '0'; qtyInput.value = '1';
+        qtyInput.style.width = '80px';
+        td2.appendChild(qtyInput);
+
+        const td3 = mkTd();
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number'; priceInput.min = '0'; priceInput.step = '0.01'; priceInput.value = '0';
+        priceInput.style.width = '100px';
+        td3.appendChild(priceInput);
+
+        const td4 = mkTd();
+        const locSelect = document.createElement('select');
+        WAREHOUSES.forEach(w => {
+            const opt = document.createElement('option');
+            opt.value = w; opt.textContent = w;
+            locSelect.appendChild(opt);
+        });
+        td4.appendChild(locSelect);
+
+        const td5 = mkTd();
+        const rmBtn = document.createElement('button');
+        rmBtn.textContent = 'Remove'; rmBtn.className = 'remove-row-btn';
+        rmBtn.addEventListener('click', () => tr.remove());
+        td5.appendChild(rmBtn);
+
+        tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4); tr.appendChild(td5);
+        tbody.appendChild(tr);
+        prodInput.focus();
+    }
+
+    function collectData(tbody) {
+        return Array.from(tbody.querySelectorAll('tr')).map(tr => {
+            const inputs = tr.querySelectorAll('input, select');
+            return {
+                product: inputs[0]?.value || '',
+                qty: Number(inputs[1]?.value || 0),
+                price: Number(inputs[2]?.value || 0),
+                location: inputs[3]?.value || ''
+            };
+        }).filter(r => r.product);
+    }
+
+    // Init ops after DOM is ready (already is, but safe)
+    const opsRoot = document.getElementById('operations-app');
+    if (opsRoot) buildOps(opsRoot);
+})();
+</script>
+</body>
+</html>
